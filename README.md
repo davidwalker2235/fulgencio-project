@@ -7,9 +7,10 @@ Raspberry con `poc-ai-robot-backend`.
 
 ## Configuración
 
-Copia `back/.env.example` a `back/.env`. Configura `DATABASE_URL` con la base
-PostgreSQL existente y `sslmode=require`. La Raspberry utiliza esa misma URL.
-El backend mantiene la tabla existente y el índice único de `request_id`.
+Copia `back/.env.example` a `back/.env`. Configura `DATABASE_URL` con una base
+PostgreSQL (en desarrollo, una local). Al arrancar, el backend crea la tabla
+`users` y el índice único de `request_id` si no existen. La Raspberry no accede
+a la base: lee los usuarios por la API (`/robot`).
 
 Configura `LITELLM_IMAGE_API_BASE`, `LITELLM_IMAGE_API_KEY` y
 `LITELLM_IMAGE_MODEL=gpt-image-2` para el gateway externo de imágenes.
@@ -17,12 +18,16 @@ La petición es `POST /v1/images/edits` y utiliza una foto como referencia.
 
 Configura `FIREBASE_DATABASE_URL` y una credencial Admin mediante
 `FIREBASE_SERVICE_ACCOUNT_JSON` o `FIREBASE_SERVICE_ACCOUNT_FILE`.
-En `front/.env.local`, usa las variables de `front/.env.local.example`.
-`NEXT_PUBLIC_FIREBASE_DATABASE_URL` debe apuntar al mismo Firebase que el
-backend y la Raspberry. Autoriza la lectura de `status` para los clientes web
-y conserva los permisos operativos necesarios para `/refill`.
+El frontend lee su configuración pública del entorno al ejecutarse, no al
+compilar: `API_URL` (la URL de la API vista desde el navegador) y `FIREBASE_API_KEY`,
+`FIREBASE_AUTH_DOMAIN`, `FIREBASE_DATABASE_URL`, `FIREBASE_PROJECT_ID` y
+`FIREBASE_APP_ID`. El servidor las publica en cada página, así que la misma imagen
+sirve para cualquier despliegue. En desarrollo van en `front/.env.local`.
+`FIREBASE_DATABASE_URL` debe apuntar al mismo Firebase que el backend y la
+Raspberry. Autoriza la lectura de `status` para los clientes web y conserva los
+permisos operativos necesarios para `/refill`.
 
-Nunca incluyas `DATABASE_URL` ni claves privadas en variables `NEXT_PUBLIC_*`.
+Esas variables llegan al navegador: nunca pongas en ellas `DATABASE_URL` ni claves privadas.
 
 ## Ejecución y despliegue
 
@@ -31,16 +36,21 @@ Backend: `cd back && pip install -r requirements.txt` y
 Frontend: `cd front && npm ci && npm run dev`.
 
 Docker Compose: configura también las variables públicas del frontend en el
-entorno de construcción o `.env` de la raíz y ejecuta `docker compose up --build`.
-`NEXT_PUBLIC_API_URL` debe ser accesible desde el navegador del usuario,
+entorno o en el `.env` de la raíz y ejecuta `docker compose up --build`.
+`API_URL` debe ser accesible desde el navegador del usuario,
 por ejemplo `http://IP_DEL_SERVIDOR:8000` para móviles de la misma red.
-En Azure, si se omite, el frontend deduce el hostname hermano del backend.
+Si se omite, el frontend usa el puerto 8000 del mismo host que la página.
 
-GitHub Actions usa los secrets `DATABASE_URL`, `LITELLM_IMAGE_API_BASE`,
-`LITELLM_IMAGE_API_KEY`, `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT_JSON`,
-`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`
-y `AZURE_CREDENTIALS`. También requiere la configuración existente de ACR y
-Terraform. Se han retirado los requisitos de agentes, modelos y proxy de voz.
+Este repositorio no despliega: GitHub Actions solo construye las imágenes del
+clúster de ERNI, que las despliega desde el repositorio `infra`
+(`workloads/fulgencio`).
+
+Imágenes para el clúster de ERNI: `.github/workflows/images.yml` construye y
+analiza (Trivy) `ghcr.io/<propietario>/fulgencio-backend` y `fulgencio-frontend`.
+En `main` las publica con el SHA del commit como etiqueta; las pull requests
+solo las construyen. Las imágenes no llevan configuración: el clúster la da al
+ejecutar. Ambas se ejecutan sin root y el frontend usa la salida `standalone`
+de Next.js.
 
 ## Páginas y API
 
@@ -52,6 +62,11 @@ Terraform. Se han retirado los requisitos de agentes, modelos y proxy de voz.
   Los reintentos conservan el ID y reutilizan una caricatura ya guardada.
 - `POST /robot/submit-number` recibe `user_id` y un `request_id` UUID opcional.
   Devuelve `ok`, `userId`, `requestId` y `status`; no devuelve la imagen.
+- `GET /robot/users/{id}` y `GET /robot/access-check` son para la Raspberry y piden
+  `Authorization: Bearer <ROBOT_API_KEY>`, una clave aleatoria de al menos 32
+  caracteres. En el clúster está en los secretos de `workloads/fulgencio`, y la
+  misma clave va en `azure.env` de la Raspberry. Sin clave válida devuelven 401;
+  `users/{id}` devuelve 404 para IDs inexistentes. No publiques esta clave en el frontend.
 - `GET /health` permite comprobar el proceso y la configuración de imágenes.
 
 ## Coordinación Firebase
@@ -82,6 +97,3 @@ además de STOP en la Raspberry.
 Las pruebas simulan PostgreSQL, Firebase y el modelo. El contrato de
 `back/robot_protocol.py` debe permanecer idéntico al de
 `FulgencioApp/include/RobotProtocol.py` en el repositorio del robot.
-
-
-La Raspberry consulta `GET /robot/users/{id}` por HTTPS con `Authorization: Bearer <ROBOT_API_KEY>`. Configura una clave aleatoria de al menos 32 caracteres en el secret de GitHub `ROBOT_API_KEY` y la misma clave en `azure.env` de la Raspberry; el backend conserva `DATABASE_URL`. El endpoint devuelve 401 sin clave válida y 404 para IDs inexistentes. `GET /robot/access-check` comprueba la autenticación. No publiques esta clave en el frontend.

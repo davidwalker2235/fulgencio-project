@@ -53,7 +53,6 @@ class NumericUserRequest(BaseModel):
     request_id: UUID | None = None
 
 
-@app.get("/")
 @app.get("/health")
 async def health() -> dict:
     return {

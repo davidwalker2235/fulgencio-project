@@ -1,3 +1,5 @@
+import { getRuntimeConfig } from "../runtimeConfig";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -7,19 +9,18 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== "undefined"
-    ? window.location.protocol === "https:"
-      ? `https://${window.location.hostname.replace("fulgencio-frontend", "fulgencio-backend")}`
-      : `http://${window.location.hostname}:8000`
-    : "http://localhost:8000")
-).replace(/\/$/, "");
+/** The API's base URL: from the runtime settings, else port 8000 on the page's host (development). */
+export function apiBaseUrl(): string {
+  return (
+    getRuntimeConfig()?.apiUrl ||
+    `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:8000`
+  ).replace(/\/$/, "");
+}
 
 export async function postJson<T>(path: string, body: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

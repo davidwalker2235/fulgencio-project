@@ -173,16 +173,6 @@ front/next-env.d.ts
 !.env.example
 
 # ===========================================
-# Terraform
-# ===========================================
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/*.tfvars
-terraform/crash.log
-terraform/crash.*.log
-
-# ===========================================
 # IDEs y Editores
 # ===========================================
 .vscode/
@@ -256,8 +246,9 @@ logs/
 *.swp
 *.swo
 
-# ExportaciÃ³n local de caricaturas (script scripts/export_caricatures.py)
+# Caricaturas de asistentes: son datos personales y nunca van a git.
 caricatures/
+caricatures*.zip
 
 # ===========================================
 # Archivos de Configuración Sensibles

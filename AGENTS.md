@@ -6,7 +6,8 @@ obtener una foto, generar caricaturas con el gateway externo de imágenes
 
 ## Flujo y responsabilidades
 
-- PostgreSQL `users` es la fuente de usuarios, IDs y caricaturas de ambos proyectos.
+- PostgreSQL `users` es la fuente de usuarios, IDs y caricaturas. La Raspberry los
+  lee por la API (`/robot`), nunca de la base.
 - `database.py` controla transacciones, esquema y registro idempotente por request_id.
 - `images.py` llama a `/v1/images/edits` con la virtual key de imágenes.
 - `photo_service.py` guarda antes de devolver el ID y bloquea la fila al generar.

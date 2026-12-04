@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { readRuntimeConfig, runtimeConfigScript } from "./runtimeConfig";
 import "./globals.css";
+
+// Rendered per request, so the settings come from the running container's
+// environment rather than from the build.
+export const dynamic = "force-dynamic";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,6 +30,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Before the app's scripts, which read it in effects and handlers. */}
+        <script dangerouslySetInnerHTML={{ __html: runtimeConfigScript(readRuntimeConfig()) }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         suppressHydrationWarning

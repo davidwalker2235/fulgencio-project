@@ -1,22 +1,20 @@
-FROM python:3.11-slim
+# Backend FastAPI. Se ejecuta sin root y sin pip, con las actualizaciones de
+# seguridad del sistema posteriores a la imagen base.
+FROM python:3.12.16-slim-trixie
 
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 
-# Dependencias del sistema necesarias para descargar/configurar la aplicación.
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
-
-# Copiar requirements e instalar dependencias
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && pip install --no-cache-dir -r requirements.txt \
+ && pip uninstall -y pip
 
-# Copiar código de la aplicación
 COPY . .
 
-# Exponer puerto
+USER 10001
 EXPOSE 8000
-
-# Comando para ejecutar la aplicación
 CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
-
-

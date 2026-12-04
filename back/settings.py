@@ -36,6 +36,4 @@ CORS_ORIGINS = [
     ).split(",")
     if value.strip() and "*" not in value
 ]
-CORS_ORIGIN_REGEX = os.getenv(
-    "CORS_ORIGIN_REGEX", r"^https://[a-zA-Z0-9][a-zA-Z0-9.-]*\.azurecontainerapps\.io$"
-)
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX", "")
